@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "bridge",
+	"version": "${version}",
+	"name": "The Bridge",
+	"description": "Bridge to collect telemetry data and remotely execute actions in Minecraft.",
+	"authors": [
+		"daviedu"
+	],
+	"contact": {
+		"homepage": "https://daviedu.com/",
+		"sources": "https://daviedu.com/"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/bridge/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.daviedu.bridge.Bridge"
+		],
+		"client": [
+			"com.daviedu.bridge.client.BridgeClient"
+		]
+	},
+	"mixins": [
+		"bridge.mixins.json",
+		{
+			"config": "bridge.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.18.5",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
