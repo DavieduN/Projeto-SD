@@ -1,7 +1,7 @@
 package com.daviedu.bridge.client.state.polling.extractors;
 
-import com.daviedu.bridge.client.state.polling.extractors.Extractor;
-import com.google.gson.JsonObject;
+import com.daviedu.bridge.client.network.rmi.MinecraftTelemetryImpl;
+import com.daviedu.bridge.client.network.rmi.dto.WorldDataDTO;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
@@ -14,33 +14,28 @@ public class WorldExtractor implements Extractor {
     }
 
     @Override
-    public void extractInto(JsonObject root, MinecraftClient client) {
+    public void extractInto(MinecraftTelemetryImpl cache, MinecraftClient client) {
         if (client.world == null || client.player == null) return;
 
-        JsonObject worldData = new JsonObject();
+        WorldDataDTO dto = new WorldDataDTO();
         BlockPos playerPos = client.player.getBlockPos();
 
-        // 1. Time & Weather
-        worldData.addProperty("time", client.world.getTime());
-        worldData.addProperty("time_of_day", client.world.getTimeOfDay());
-        worldData.addProperty("is_raining", client.world.isRaining());
-        worldData.addProperty("is_thundering", client.world.isThundering());
-        worldData.addProperty("rain_gradient", client.world.getRainGradient(1.0f));
+        dto.time = client.world.getTime();
+        dto.timeOfDay = client.world.getTimeOfDay();
+        dto.isRaining = client.world.isRaining();
+        dto.isThundering = client.world.isThundering();
+        dto.rainGradient = client.world.getRainGradient(1.0f);
 
-        // 2. Location Context
-        worldData.addProperty("dimension", client.world.getRegistryKey().getValue().toString());
+        dto.dimension = client.world.getRegistryKey().getValue().toString();
 
-        client.world.getBiome(playerPos).getKey().ifPresent(biomeKey ->
-                worldData.addProperty("biome", biomeKey.getValue().toString())
-        );
+        dto.biome = client.world.getBiome(playerPos).getKey()
+                .map(k -> k.getValue().toString())
+                .orElse("unknown");
 
-        // 3. Lighting Metrics
-        JsonObject light = new JsonObject();
-        light.addProperty("sky", client.world.getLightLevel(LightType.SKY, playerPos));
-        light.addProperty("block", client.world.getLightLevel(LightType.BLOCK, playerPos));
-        light.addProperty("total", client.world.getLightLevel(playerPos));
-        worldData.add("light_levels", light);
+        dto.lightSky = client.world.getLightLevel(LightType.SKY, playerPos);
+        dto.lightBlock = client.world.getLightLevel(LightType.BLOCK, playerPos);
+        dto.lightTotal = client.world.getLightLevel(playerPos);
 
-        root.add(getName(), worldData);
+        cache.updateWorldData(dto);
     }
 }

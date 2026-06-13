@@ -1,9 +1,8 @@
 package com.daviedu.bridge.client.state.polling;
 
-import com.daviedu.bridge.client.network.UDPSender;
-import com.daviedu.bridge.client.network.WSServer;
+import com.daviedu.bridge.client.BridgeClient;
+import com.daviedu.bridge.client.network.rmi.MinecraftTelemetryImpl;
 import com.daviedu.bridge.client.state.polling.extractors.Extractor;
-import com.google.gson.JsonObject;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.HashMap;
@@ -23,13 +22,13 @@ public class PollingEngine {
     public static void subscribe(String module) {
         if (ALL_EXTRACTORS.containsKey(module)) {
             ACTIVE_MODULES.add(module);
-            System.out.println("[Bridge] Subscribed to: " + module);
+            System.out.println("[Bridge-Polling] Subscribed to: " + module);
         }
     }
 
     public static void unsubscribe(String module) {
         ACTIVE_MODULES.remove(module);
-        System.out.println("[Bridge] Unsubscribed from: " + module);
+        System.out.println("[Bridge-Polling] Unsubscribed from: " + module);
     }
 
     public static void tick(MinecraftClient client) {
@@ -37,17 +36,17 @@ public class PollingEngine {
             return;
         }
 
-        JsonObject payload = new JsonObject();
+        if (BridgeClient.getRmiServer() == null || BridgeClient.getRmiServer().getTelemetryService() == null) {
+            return;
+        }
+
+        MinecraftTelemetryImpl cache = BridgeClient.getRmiServer().getTelemetryService();
 
         for (String moduleName : ACTIVE_MODULES) {
             Extractor extractor = ALL_EXTRACTORS.get(moduleName);
             if (extractor != null) {
-                extractor.extractInto(payload, client);
+                extractor.extractInto(cache, client);
             }
-        }
-
-        if (!payload.isEmpty()){
-            UDPSender.send(payload.toString());
         }
     }
 }
